@@ -203,8 +203,16 @@ async function check404() {
 /* ------------------------------------------------------------ 5. 表单通道 */
 async function readFormEndpoint() {
   try {
-    const js = await (await get(BASE + 'assets/js/config.js')).text();
-    const m = js.match(/endpoint:\s*'([^']+)'/);
+    // 发布时 config.js 会被加上内容哈希（config-xxxxxxxxxx.js），
+    // 且压缩后引号会变成双引号，所以先解析首页里的真实文件名，再兼容两种引号。
+    let path = 'assets/js/config.js';
+    try {
+      const html = await (await get(BASE)).text();
+      const m0 = html.match(/assets\/js\/config(?:-[a-f0-9]{6,})?\.js/);
+      if (m0) path = m0[0];
+    } catch { /* 取不到首页就退回裸文件名 */ }
+    const js = await (await get(BASE + path)).text();
+    const m = js.match(/endpoint\s*:\s*['"]([^'"]+)['"]/);
     return m ? m[1] : '';
   } catch { return ''; }
 }
